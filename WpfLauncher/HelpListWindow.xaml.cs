@@ -33,13 +33,16 @@ namespace WpfLauncher
             }
         }
 
-        private void Open_Click(object sender, RoutedEventArgs e)
+        private async void Open_Click(object sender, RoutedEventArgs e)
         {
             if (HelpFilesList.SelectedItem is FileInfo fi)
             {
                 try
                 {
-                    Process.Start(new ProcessStartInfo { FileName = fi.FullName, UseShellExecute = true });
+                    var viewer = new HelpViewerWindow();
+                    viewer.Owner = this.Owner ?? this;
+                    await viewer.LoadMarkdownAsync(fi.FullName);
+                    viewer.ShowDialog();
                 }
                 catch (Exception ex)
                 {
