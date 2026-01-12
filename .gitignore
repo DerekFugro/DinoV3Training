@@ -1,0 +1,31 @@
+# Visual Studio / .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Rider
+.idea/
+
+# Publish outputs
+**/publish/
+*.exe
+*.pdb
+
+# Python
+dino_env/
+labeling_env/
+__pycache__/
+*.pyc
+
+# IDE/editor
+.vscode/
+Thumbs.db
+.DS_Store
+
+# dotnet tool local
+.toolstarget
+
+# VS Code workspace settings
+*.code-workspace

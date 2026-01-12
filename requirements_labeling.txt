@@ -1,0 +1,6 @@
+# Labeling Tools
+labelImg
+label-studio
+
+# Label Studio Dependencies (sometimes needed explicitly on Windows)
+lxml

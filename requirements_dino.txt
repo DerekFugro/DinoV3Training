@@ -1,0 +1,17 @@
+# Data Processing & Augmentation
+numpy
+pandas
+albumentations
+opencv-python-headless
+pillow
+scikit-learn
+
+# Training & Logging
+tqdm
+tensorboard
+matplotlib
+pyyaml
+
+# DINOv3 / Transformer helpers
+timm
+einops
