@@ -155,17 +155,22 @@ namespace WpfLauncher
 
         private void OpenDocs_Click(object sender, RoutedEventArgs e)
         {
-            // Try to open a README.md in the workspace or fallback to a web docs URL
+            // Prefer an in-repo helpfile for LabelImg if present, otherwise fallback to README.md or a web docs URL
+            string helpFile = Path.Combine(_baseDir, "Helpfiles", "LabelImg_Help.md");
             string readme = Path.Combine(_baseDir, "README.md");
             try
             {
-                if (File.Exists(readme))
+                if (File.Exists(helpFile))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = helpFile, UseShellExecute = true });
+                }
+                else if (File.Exists(readme))
                 {
                     Process.Start(new ProcessStartInfo { FileName = readme, UseShellExecute = true });
                 }
                 else
                 {
-                    // Fallback: open project README on local disk or a placeholder URL
+                    // Fallback: open a placeholder docs URL
                     Process.Start(new ProcessStartInfo { FileName = "https://example.com/docs", UseShellExecute = true });
                 }
             }
