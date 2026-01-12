@@ -41,6 +41,8 @@
             <MenuItem Header="Help">
                 <MenuItem Header="Open Documentation" Click="OpenDocs_Click" />
                 <MenuItem Header="Open Workspace Folder" Click="OpenWorkspace_Click" />
+                <Separator/>
+                <MenuItem Header="Help Files..." Click="OpenHelpFiles_Click" />
             </MenuItem>
             <MenuItem Header="About" Click="About_Click" />
         </Menu>

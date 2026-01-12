@@ -206,6 +206,21 @@ namespace WpfLauncher
             }
         }
 
+        private void OpenHelpFiles_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                string helpDir = Path.Combine(_baseDir, "Helpfiles");
+                var w = new HelpListWindow(helpDir);
+                w.Owner = this;
+                w.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to open Help Files window: {ex.Message}", "Error");
+            }
+        }
+
         private void OpenBrowser8080_Click(object sender, RoutedEventArgs e)
         {
             try
