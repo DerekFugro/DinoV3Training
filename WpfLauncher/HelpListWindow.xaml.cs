@@ -11,6 +11,9 @@ namespace WpfLauncher
 
         public HelpListWindow(string helpDir)
         {
+            if (string.IsNullOrEmpty(helpDir))
+                throw new ArgumentNullException(nameof(helpDir), "Help directory path cannot be null or empty.");
+            
             InitializeComponent();
             _helpDir = helpDir;
             LoadFiles();
@@ -41,13 +44,18 @@ namespace WpfLauncher
                 {
                     var viewer = new HelpViewerWindow();
                     viewer.Owner = this.Owner ?? this;
+                    viewer.Show(); // Show window first so user sees it's loading
                     await viewer.LoadMarkdownAsync(fi.FullName);
-                    viewer.ShowDialog();
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Failed to open file: " + ex.Message, "Error");
+                    MessageBox.Show($"Failed to open file: {ex.Message}\n\nFile: {fi.FullName}\n\nStack trace:\n{ex.StackTrace}", 
+                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
+            }
+            else
+            {
+                MessageBox.Show("Please select a help file from the list first.", "No File Selected");
             }
         }
 

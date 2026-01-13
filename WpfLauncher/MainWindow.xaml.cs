@@ -22,8 +22,8 @@ namespace WpfLauncher
         {
             InitializeComponent();
             
-            // Hardcoded to the workspace root for this specific setup
-            _baseDir = @"G:\DinoV3Training";
+            // Use environment variable if set, otherwise try to detect workspace root, finally fallback to default
+            _baseDir = DetectWorkspaceRoot();
             _labelingEnvScripts = Path.Combine(_baseDir, @"labeling_env\Scripts");
             _dinoEnvScripts = Path.Combine(_baseDir, @"dino_env\Scripts");
 
@@ -32,11 +32,61 @@ namespace WpfLauncher
             _statusTimer.Interval = TimeSpan.FromSeconds(2);
             _statusTimer.Tick += StatusTimer_Tick;
             _statusTimer.Start();
+            
+            // Cleanup timer and processes on window close
+            Closed += (s, e) =>
+            {
+                _statusTimer.Stop();
+                CleanupProcesses();
+            };
         }
 
-        private void StatusTimer_Tick(object sender, EventArgs e)
+        private void StatusTimer_Tick(object? sender, EventArgs? e)
         {
             UpdateStatuses();
+        }
+
+        private string DetectWorkspaceRoot()
+        {
+            // 1. Check environment variable
+            string? envRoot = Environment.GetEnvironmentVariable("DINOV3_ROOT");
+            if (!string.IsNullOrEmpty(envRoot) && Directory.Exists(envRoot))
+                return envRoot;
+
+            // 2. Try to detect based on executable location (for published builds)
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            string? checkDir = exeDir;
+            for (int i = 0; i < 3; i++) // Check up to 3 levels up
+            {
+                if (checkDir == null) break;
+                // Look for marker files/folders that indicate workspace root
+                if (Directory.Exists(Path.Combine(checkDir, "WpfLauncher")) &&
+                    File.Exists(Path.Combine(checkDir, "DinoV3Training.sln")))
+                {
+                    return checkDir;
+                }
+                checkDir = Directory.GetParent(checkDir)?.FullName;
+            }
+
+            // 3. Fallback to hardcoded default
+            return @"G:\DinoV3Training";
+        }
+
+        private void CleanupProcesses()
+        {
+            foreach (var proc in _trackedProcesses.ToArray())
+            {
+                try
+                {
+                    if (!proc.HasExited)
+                    {
+                        // Give processes a chance to exit gracefully
+                        proc.CloseMainWindow();
+                    }
+                }
+                catch { /* Process may have already exited */ }
+            }
+            _trackedProcesses.Clear();
         }
 
         private void UpdateStatuses()
@@ -59,27 +109,30 @@ namespace WpfLauncher
             bool isLabelStudioProcess = IsProcessRunning("label-studio");
             bool isPort8080 = IsPortOpen(8080);
             
+            // 4. CVAT (Docker container check)
+            bool isCvatRunning = IsDockerContainerRunning("cvat");
+            
             // If the process is clearly visible, mark it. 
             // If port 8080 is open, it's either Label Studio or CVAT.
             // We'll prioritize Label Studio if the process is found.
             if (isLabelStudioProcess)
             {
                 StatusLabelStudio.Fill = greenBrush;
-                // If label studio is running, CVAT probably isn't on port 8080, 
-                // but if it is, they are conflicting. 
-                // We'll assume CVAT is NOT running if Label Studio IS.
-                StatusCvat.Fill = redBrush; 
+                StatusCvat.Fill = isCvatRunning ? greenBrush : redBrush;
             }
             else
             {
                 StatusLabelStudio.Fill = redBrush;
                 
-                // 4. CVAT
-                // If Label Studio is NOT running, but port 8080 IS open, 
-                // we assume it is CVAT (Docker).
-                if (isPort8080)
+                // If Label Studio is NOT running, check CVAT more thoroughly
+                if (isCvatRunning)
                 {
                     StatusCvat.Fill = greenBrush;
+                }
+                else if (isPort8080)
+                {
+                    // Port is open but we can't determine which service - mark CVAT as uncertain
+                    StatusCvat.Fill = new SolidColorBrush(Colors.Orange);
                 }
                 else
                 {
@@ -96,13 +149,34 @@ namespace WpfLauncher
         private bool IsPortOpen(int port)
         {
             IPGlobalProperties ipGlobalProperties = IPGlobalProperties.GetIPGlobalProperties();
-            TcpConnectionInformation[] tcpConnInfoArray = ipGlobalProperties.GetActiveTcpConnections();
-
-            // Check if any active listener is on the port
-            // Note: This checks established connections AND listeners? 
-            // actually GetActiveTcpListeners is better for servers.
             var listeners = ipGlobalProperties.GetActiveTcpListeners();
             return listeners.Any(l => l.Port == port);
+        }
+
+        private bool IsDockerContainerRunning(string containerNamePrefix)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "docker",
+                    Arguments = "ps --format \"{{.Names}}\"",
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    CreateNoWindow = true
+                };
+                using (var proc = Process.Start(psi))
+                {
+                    if (proc == null) return false;
+                    string output = proc.StandardOutput.ReadToEnd();
+                    proc.WaitForExit();
+                    return output.Contains(containerNamePrefix, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private void LaunchLabelImg_Click(object sender, RoutedEventArgs e)
@@ -170,8 +244,8 @@ namespace WpfLauncher
                 }
                 else
                 {
-                    // Fallback: open a placeholder docs URL
-                    Process.Start(new ProcessStartInfo { FileName = "https://example.com/docs", UseShellExecute = true });
+                    // No local documentation found; inform user
+                    MessageBox.Show("No documentation found locally. Please check the 'Helpfiles' directory.", "Documentation Not Found");
                 }
             }
             catch (Exception ex)
@@ -219,6 +293,17 @@ namespace WpfLauncher
             {
                 MessageBox.Show($"Failed to open Help Files window: {ex.Message}", "Error");
             }
+        }
+
+        private void HelpCommand_Executed(object sender, System.Windows.Input.ExecutedRoutedEventArgs e)
+        {
+            try
+            {
+                // Create safe RoutedEventArgs to forward to the existing handler
+                var args = new RoutedEventArgs();
+                OpenHelpFiles_Click(this, args);
+            }
+            catch { }
         }
 
         private void OpenBrowser8080_Click(object sender, RoutedEventArgs e)

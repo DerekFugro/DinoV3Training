@@ -3,7 +3,49 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="DinoV3 Launcher" WindowStartupLocation="CenterScreen" SizeToContent="WidthAndHeight" ResizeMode="CanResizeWithGrip">
 
+    <Window.CommandBindings>
+        <CommandBinding Command="Help" Executed="HelpCommand_Executed" />
+    </Window.CommandBindings>
+    <Window.InputBindings>
+        <KeyBinding Command="Help" Key="F1" />
+    </Window.InputBindings>
+
     <Window.Resources>
+        <!-- Style for top-level menu headers (applied to Menu.ItemContainerStyle) -->
+        <Style x:Key="TopLevelMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Style.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter Property="Background" Value="#FF0078D7" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF005A9E" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Style for submenu items (darker text on light dropdowns) -->
+        <Style x:Key="SubMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="#FF111111" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="8,4" />
+        </Style>
+        
+        <!-- Style for Separators (to prevent MenuItem style from being applied) -->
+        <Style x:Key="MenuSeparatorStyle" TargetType="Separator">
+            <Setter Property="Background" Value="#FFCCCCCC" />
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="4,2" />
+        </Style>
         <Style x:Key="ModernButton" TargetType="Button">
             <Setter Property="Background" Value="#FF2D2D30" />
             <Setter Property="Foreground" Value="White" />
@@ -37,18 +79,29 @@
     </Window.Resources>
 
     <DockPanel Background="#FF1E1E1E">
-        <Menu DockPanel.Dock="Top" Background="#FF171717" Foreground="White" Margin="0,0,0,4">
-            <MenuItem Header="Help">
+        <Menu DockPanel.Dock="Top" Background="#FF0F0F0F" Foreground="White" Margin="0,0,0,6" Padding="4" ItemContainerStyle="{StaticResource TopLevelMenuItemStyle}">
+            <Menu.Resources>
+                <!-- Submenu items (override default so dropdowns have dark text on light background) -->
+                <Style TargetType="MenuItem" BasedOn="{StaticResource SubMenuItemStyle}"/>
+            </Menu.Resources>
+            <MenuItem>
+                <MenuItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="❓" Margin="0,0,6,0" FontSize="14" />
+                        <TextBlock Text="Help" />
+                    </StackPanel>
+                </MenuItem.Header>
                 <MenuItem Header="Open Documentation" Click="OpenDocs_Click" />
                 <MenuItem Header="Open Workspace Folder" Click="OpenWorkspace_Click" />
-                <Separator/>
+                <Separator Style="{StaticResource MenuSeparatorStyle}"/>
                 <MenuItem Header="Help Files..." Click="OpenHelpFiles_Click" />
             </MenuItem>
+            <Separator Style="{StaticResource MenuSeparatorStyle}" Margin="0,0,0,4" />
             <MenuItem Header="About" Click="About_Click" />
         </Menu>
         <StackPanel DockPanel.Dock="Left" Background="#FF171717" Orientation="Vertical" Margin="8" VerticalAlignment="Stretch">
             <TextBlock Text="DinoV3 Tools" Foreground="White" FontSize="16" FontWeight="Bold" Margin="8" HorizontalAlignment="Center" />
-            <Separator Margin="4" />
+            <Separator Background="#FF444444" Height="1" Margin="4" />
             <StackPanel x:Name="ButtonPanel" Orientation="Vertical" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="4">
                 
                 <Grid Margin="0,4">

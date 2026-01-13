@@ -7,20 +7,24 @@ This repository contains:
 - `dino_env/`, `labeling_env/` — local Python virtualenvs (typically created by `setup_envs.ps1`; these folders are ignored by git).
 - `setup_envs.ps1` — PowerShell helper that creates the Python venvs and installs required packages.
 - `requirements_dino.txt`, `requirements_labeling.txt` — Python dependency lists.
+- `train.py` — Sample training script template for DINOv3 models.
+- `utils.py` — Utility functions for training workflows.
 
 ## Quick Start (Windows)
 
-Run the launcher from source (requires .NET SDK):
+### Option 1: Run from Source
+Requires .NET 8 SDK:
 
 ```powershell
 cd "G:\DinoV3Training\WpfLauncher"
 dotnet run --project "G:\DinoV3Training\WpfLauncher\WpfLauncher.csproj"
 ```
 
-Or run the published self-contained EXE (bundled .NET runtime):
+### Option 2: Run Published EXE
+If you have a published build:
 
 ```powershell
-G:\DinoV3Training\WpfLauncher.exe
+G:\DinoV3Training\WpfLauncher\publish\self-contained\WpfLauncher.exe
 ```
 
 ## Create Python Environments
@@ -32,6 +36,50 @@ cd "G:\DinoV3Training"
 ```
 
 After that, you should have two venvs under the workspace root with the packages installed.
+
+## Running Training
+includes .NET 8 runtime):
+
+```powershell
+cd "G:\DinoV3Training\WpfLauncher"
+dotnet publish -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o "publish\self-contained"
+```
+
+The produced artifact will be under `WpfLauncher\publish\self-contained\WpfLauncher.exe`.
+
+Do not commit built binaries to git. Use GitHub Releases to attach and distribute EXEs.
+
+## Features
+
+### WPF Launcher
+- **Real-time Status Monitoring**: Visual indicators (green/red/orange) for all tools
+- **Integrated Log Viewer**: Capture stdout/stderr from training processes
+- **Built-in Help System**: Markdown viewer for documentation (F1 key)
+- **Smart Path Detection**: Auto-detects workspace root
+- **Process Management**: Tracks launched processes with cleanup on exit
+- **Docker Integration**: Detects CVAT Docker containers
+
+### Python Scripts
+- **Sample Training Script**: Complete template with TensorBoard logging
+- **Utility Functions**: Config loading, early stopping, workspace detection
+- **Configurable Training**: YAML-based configuration support
+# Or use a config file
+python train.py --config train_config.yaml
+```
+
+View training progress with TensorBoard:
+```powershell
+tensorboard --logdir="runs"
+```
+
+## Configuration
+
+The launcher supports automatic workspace detection in this order:
+1. `DINOV3_ROOT` environment variable
+2. Auto-detection based on executable location (looks for DinoV3Training.sln)
+3. Fallback to `G:\DinoV3Training`
+
+For portable setups, either set the environment variable or run from a relative location.
 
 ## Publish a Self-contained EXE (Windows x64)
 To produce a portable single-file EXE you can distribute (this is large because it includes .NET):

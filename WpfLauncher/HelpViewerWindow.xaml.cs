@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using Markdig;
+using System.Diagnostics;
 
 namespace WpfLauncher
 {
@@ -48,18 +49,25 @@ namespace WpfLauncher
 
                 WebView.NavigateToString(page);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Fallback: write the HTML to a temp file and open in default browser
                 try
                 {
                     string tmp = Path.Combine(Path.GetTempPath(), "DinoV3_Help.html");
                     await File.WriteAllTextAsync(tmp, page);
+                    
+                    // Close this window and open in browser instead
+                    this.Close();
                     Process.Start(new ProcessStartInfo { FileName = tmp, UseShellExecute = true });
+                    
+                    MessageBox.Show($"WebView2 not available: {ex.Message}\n\nHelp file opened in your default browser.", 
+                        "Opening in Browser", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-                catch (Exception ex)
+                catch (Exception ex2)
                 {
-                    MessageBox.Show("Failed to display help file: " + ex.Message, "Error");
+                    MessageBox.Show($"WebView2 Error: {ex.Message}\n\nFallback Error: {ex2.Message}\n\nFile location: {mdPath}", 
+                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }

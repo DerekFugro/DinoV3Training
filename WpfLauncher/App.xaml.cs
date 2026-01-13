@@ -30,6 +30,8 @@ namespace WpfLauncher
             try
             {
                 Debug.WriteLine("Dispatcher unhandled exception: " + e.Exception.ToString());
+                MessageBox.Show($"Application error:\n{e.Exception.Message}\n\nStack trace:\n{e.Exception.StackTrace}", 
+                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch { }
             // Prevent default crash dialog so the launcher stays open
